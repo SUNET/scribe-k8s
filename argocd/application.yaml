@@ -1,3 +1,6 @@
+# Apply with `kubectl apply -f argocd/application.yaml`. Argo CD reads
+# overlays/kind from the repository below; secrets come from
+# scripts/create-secrets.sh, not from git.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -6,7 +9,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/CHANGE-ME/scribe-k8s.git
+    repoURL: https://github.com/SUNET/scribe-k8s.git
     targetRevision: HEAD
     path: overlays/kind
   destination:
