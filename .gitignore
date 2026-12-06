@@ -1,0 +1,21 @@
+# Secrets. They are created in the cluster by scripts/create-secrets.sh and
+# must never be committed.
+.env
+.env*
+*.env
+secrets/
+*-secret.yaml
+*-secrets.yaml
+*.pem
+*.key
+certs/
+
+# Image archives and build leftovers
+*.tar
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
