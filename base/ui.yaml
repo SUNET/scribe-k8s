@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scribe-ui-config
+data:
+  # The UI's server talks to the backend inside the cluster.
+  API_URL: http://scribe-backend:8000
+  OIDC_APP_REFRESH_ROUTE: http://scribe-backend:8000/api/refresh
+  OIDC_APP_EXCHANGE_ROUTE: http://scribe-backend:8000/api/auth/exchange
+  # OIDC_APP_LOGIN_ROUTE and OIDC_APP_LOGOUT_ROUTE are followed by the
+  # browser, so they stay as in the UI's .env (http://localhost:8000/...,
+  # reached by port-forward). Plain http, so no Secure cookie.
+  HTTPS_ONLY_COOKIES: "false"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scribe-ui
+  labels:
+    app: scribe-ui
+spec:
+  selector:
+    app: scribe-ui
+  ports:
+    - name: http
+      port: 8888
+      targetPort: http
+---
+# One replica: a NiceGUI page is tied to the pod that rendered it. More than
+# one needs shared storage (Redis) and sticky sessions.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scribe-ui
+  labels:
+    app: scribe-ui
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: scribe-ui
+  template:
+    metadata:
+      labels:
+        app: scribe-ui
+    spec:
+      containers:
+        - name: ui
+          image: scribe-ui
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8888
+          envFrom:
+            - configMapRef:
+                name: scribe-ui-config
+            - secretRef:
+                name: scribe-ui-env
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi

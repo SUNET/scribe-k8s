@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: scribe-postgres
+  labels:
+    app: scribe-postgres
+spec:
+  selector:
+    app: scribe-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: scribe-postgres
+  labels:
+    app: scribe-postgres
+spec:
+  serviceName: scribe-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: scribe-postgres
+  template:
+    metadata:
+      labels:
+        app: scribe-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          # Every backend worker has a sync and an async pool, so two pods of
+          # eight workers can ask for far more than the default of 100.
+          args: ["-c", "max_connections=300"]
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: scribe
+            - name: POSTGRES_DB
+              value: scribe
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: scribe-postgres
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U scribe -d scribe"]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U scribe -d scribe"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

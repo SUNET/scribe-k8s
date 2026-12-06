@@ -1,0 +1,124 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scribe-backend-config
+data:
+  API_FILE_STORAGE_DIR: /data/storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scribe-backend
+  labels:
+    app: scribe-backend
+spec:
+  selector:
+    app: scribe-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: scribe-backend-storage
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scribe-backend
+  labels:
+    app: scribe-backend
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: scribe-backend
+  template:
+    metadata:
+      labels:
+        app: scribe-backend
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: scribe-backend
+      containers:
+        - name: backend
+          image: scribe-backend
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: scribe-backend-config
+            - secretRef:
+                name: scribe-backend-env
+          # The image starts with `uv run`, which may fetch dependencies
+          # first, so give it time before judging it.
+          startupProbe:
+            httpGet:
+              path: /api/docs
+              port: http
+            periodSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /api/docs
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/docs
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          volumeMounts:
+            - name: storage
+              mountPath: /data/storage
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: scribe-backend-storage
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: scribe-backend-migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: scribe-backend
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "uv run init_db.py && uv run alembic upgrade head"]
+          envFrom:
+            - configMapRef:
+                name: scribe-backend-config
+            - secretRef:
+                name: scribe-backend-env
