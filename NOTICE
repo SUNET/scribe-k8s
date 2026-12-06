@@ -1,0 +1,11 @@
+Sunet Scribe Kubernetes manifests
+
+Copyright (c) 2025-2026 Vetenskapsrådet / Sunet
+
+This component is part of Sunet Scribe.
+
+Third-party Notices:
+
+All third-party software remains the property of its respective copyright
+holders and is licensed under its own license terms. The manifests refer to,
+but do not include, the PostgreSQL container image.
