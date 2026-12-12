@@ -7,9 +7,10 @@ kind: NetworkPolicy
 metadata:
   name: scribe-postgres
 spec:
+  # The pods of the CloudNativePG cluster.
   podSelector:
     matchLabels:
-      app: scribe-postgres
+      cnpg.io/cluster: scribe-postgres
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -20,8 +21,28 @@ spec:
         - podSelector:
             matchLabels:
               job-name: scribe-backend-migrate
+        # The instances replicate from each other.
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: scribe-postgres
       ports:
         - port: 5432
+    # The operator reads each instance's status (8000) and connects to
+    # PostgreSQL (5432).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - port: 5432
+        - port: 8000
+    # Instances also report to each other through the manager on 8000.
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: scribe-postgres
+      ports:
+        - port: 8000
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

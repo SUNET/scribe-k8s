@@ -1,0 +1,38 @@
+# PostgreSQL with one primary and two replicas, run by the CloudNativePG
+# operator (argocd/application-cnpg.yaml). If the primary's node fails, the
+# operator promotes a replica within seconds. The primary is the service
+# scribe-postgres-rw.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: scribe-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  postgresql:
+    parameters:
+      # Every backend worker has a sync and an async pool, so three pods of
+      # eight workers can ask for far more than the default of 100.
+      max_connections: "300"
+  bootstrap:
+    initdb:
+      database: scribe
+      owner: scribe
+      # username and password, created by scripts/seal-secrets.sh.
+      secret:
+        name: scribe-postgres-auth
+  storage:
+    size: 5Gi
+    # One Longhorn replica per volume: PostgreSQL keeps the other copies.
+    storageClass: longhorn-postgres-scribe
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  # One instance per node where possible.
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: preferred

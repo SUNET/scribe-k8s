@@ -11,6 +11,7 @@ resources:
   - ingress.yaml
   - pod-disruption-budget.yaml
   - network-policies.yaml
+  - postgres-cluster.yaml
   - sealed-secrets
 
 # The images CI pushes to GHCR. Use a release tag or a short commit SHA, never
@@ -85,17 +86,27 @@ patches:
               matchLabels:
                 app: scribe-backend
 
-  # A storage class with reclaimPolicy: Retain, so deleting the claim does not
-  # delete the database. Not needed if Postgres runs outside the cluster: then
-  # remove postgres.yaml's resources with a delete patch and point
-  # API_DATABASE_URL at it in the backend's Secret.
+  # PostgreSQL runs as a CloudNativePG cluster (postgres-cluster.yaml), so
+  # the single-pod StatefulSet and Service of base/ are not used here. The
+  # backend connects to scribe-postgres-rw, the primary.
   - target:
       kind: StatefulSet
       name: scribe-postgres
     patch: |-
-      - op: add
-        path: /spec/volumeClaimTemplates/0/spec/storageClassName
-        value: longhorn-retain-scribe
+      $patch: delete
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: scribe-postgres
+  - target:
+      kind: Service
+      name: scribe-postgres
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: scribe-postgres
 
   # Pull secret for the GHCR images, if the packages are private:
   #   kubectl -n scribe create secret docker-registry ghcr-pull ...
