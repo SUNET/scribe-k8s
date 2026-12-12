@@ -11,6 +11,7 @@ resources:
   - ingress.yaml
   - pod-disruption-budget.yaml
   - network-policies.yaml
+  - sealed-secrets
 
 # The images CI pushes to GHCR. Use a release tag or a short commit SHA, never
 # `latest`. Private packages also need the pull secret named below.
