@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: scribe-ui-env
+  namespace: scribe
+spec:
+  encryptedData:
+    STORAGE_SECRET: AgAuLXx17XWq0B7gc5npydCnxTwx8HzT/r/wxcl1eFOskOjW3kTVNclUE2LWky1Z5VOfaXEvJoW3uPRhAQ7DpxgVy0uxTxInjkI1fjCVe3O0zZASSXt0kz+1JDqbURNz034so/HYPDq+51CmHQlPSRt5IR5CyJIhK2MkHF5nIcGQAHl2G+bdOFz8nMrLPy4zPkkZXzOV0rlNbQmuQGoSKU4qKr/GdlFcAc/Q0cY/jmqvXsjVQ8DkgylqtxoHjhKsZBxtJb75pGi8lG4KxOhbHzXZxBlj20/s7MVU59LeehjiDMc2cJd27HWOwnfcpFrccLJqymBGR1xk1+og2NRWsKCnptukJvmK/xrVE+A8zOyFE6ApNdm0nb8+NY4KMt4z6unmy+Dqq4WF2MHKNqtV/PfjJdOKGTtMFjmL8DYgi/Xy7dSuweazr1ztgFxWtdSNCJpuISg1fLS3KBM6kJXBuiBhMI3/twdk/yUHHbZbD7w/cQhhMW2/cVX1lnn9fOlcEIxRcgqD2vsvPXLQXuZqaPLcXuUaOy15PF6sAJVmO32o5EmmUFWQrYHgPbiRj0eTvBsK90k6PLPqXWQUkvopj/3cDAd6ZGiwtA9BG49sgHi49jXt/ymL0P1AKsdP+K1CXYPSzAwtliobXOnMglPhCHI2LZ2ZDfu1RcSssBApu9fV+NZoE2WK6jY78UtXTx2Y33jXL+7j+pjzIqV2qKdWqy0kDIa+Sob/yWHxMA6wwzxxOQ==
+  template:
+    metadata:
+      name: scribe-ui-env
+      namespace: scribe
+    type: Opaque

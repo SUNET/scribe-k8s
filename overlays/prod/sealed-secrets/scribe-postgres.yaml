@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: scribe-postgres
+  namespace: scribe
+spec:
+  encryptedData:
+    POSTGRES_PASSWORD: AgA3pY4PsdD6ugdWWcYF+tQlEfKdIgPqb4s6Ul+J7ajimmC3TCmD8KrFvDSKtlnEqfEkwsSBT1XqnZbpv5hJPQMRlcprL/PXTkQ7hsk1K4uRDovpMH09WlJfMrZsCs/X7A0B8VSWzQpiMQjXt2nquof95wCCgXCpEXPxz85RrvEj9BLeFF//Ln5EdCHbrJiJJzpHVfnjpvxYuk5UsbMS1T9w9kkOEgcl8PLY+5EFCgMGj45aXPfFA55KIvLOFmDXEVO8bL7NrYSMqlBca6lPcQhfJwmOojEiMTCA7chMzJvtxsZORld+9fu+q9hAqCzHVW8C2n/BwRuf3sdLBK4zadb1i71dRRhswC1yQLnkQijBayaenzaHH5wp0CNUkwSYngZsscB3ecVRhckgydrWV9XOXdn7ilBaFrA0B3SvNXQZtmykXGdauy35uFoIptRwIkrms+buZKo2Ldf6fTy2IwLZXqNVSMxynOdip/N8nyQWWFDzmHUA3C5zkTzktMo9+SUWOpelWRyJt2WnmMQdizFlAockNsEqO3fdks/TOw/WVcE+LO4o3PH7qjrQv7+hJRMkj7Dlvalxd0UvW2LGiHb/0rCruDJK464RqAE36cjpYvPM3r//J57AXc5XRg1DbWldT4ycUgG0Rh0ZWtv4Kd3xrHuXvrBCzcM1+1/m9/fiG45+h9i3g/8jeKR3EG4nnsEZR44nJJQote3mPoWQck7fnb3meg4sIeX3CjepAw1+Pg==
+  template:
+    metadata:
+      name: scribe-postgres
+      namespace: scribe
