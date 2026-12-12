@@ -11,14 +11,16 @@ The manifests in `base/` are plain Kubernetes and Kustomize and run on any
 cluster. Each environment gets an overlay in `overlays/` that sets what differs
 between them: image names and tags, and how the application is reached.
 
-Only one overlay exists so far, `overlays/kind`, for a [Kind](https://kind.sigs.k8s.io/)
-cluster. It uses images loaded straight into the cluster and is reached with
-`kubectl port-forward`. Kind is only needed for that overlay, that is to run
-Scribe on a local machine. To deploy somewhere else, add an overlay with the
-images to use (see [Container images on GitHub](#container-images-on-github))
-and an ingress or load balancer. That cluster needs a default storage class,
-and the backend's shared storage needs attention (see
-[Things to know](#things-to-know)).
+There are two:
+
+- `overlays/kind`, for a [Kind](https://kind.sigs.k8s.io/) cluster. It uses
+  images loaded straight into the cluster and is reached with
+  `kubectl port-forward`. Kind is only needed for this overlay, that is to run
+  Scribe on a local machine.
+- `overlays/prod`, a skeleton for a real cluster: GHCR images, an Ingress with
+  TLS, a ReadWriteMany volume for the backend's files, a PodDisruptionBudget
+  and network policies. Everything that must be set is marked `CHANGE-ME`; see
+  [Production](#production).
 
 The rest of this README describes running it on Kind.
 
@@ -133,6 +135,39 @@ kubectl apply -f argocd/application.yaml
 ```
 
 Argo CD deploys what is pushed to `main`, not your working tree.
+
+## Production
+
+`overlays/prod` is not ready to deploy until these are set, all marked
+`CHANGE-ME`:
+
+- **Image tags** (`images:`), a release tag or short SHA of
+  `ghcr.io/sunet/scribe-backend` and `scribe-ui`, never `latest`.
+- **The public hostname**, in the Ingress and in the backend and UI
+  ConfigMaps (`OIDC_REDIRECT_URI`, `OIDC_FRONTEND_URI`, `BRANDING_*_URL`, the
+  UI's login and logout routes). Register `https://<host>/api/auth` as a
+  redirect URI for the OIDC client. Keep these keys out of the Secrets: a
+  Secret overrides a ConfigMap.
+- **Storage classes**: a ReadWriteMany class for the backend's files, and one
+  with `reclaimPolicy: Retain` for the database, so deleting a claim does not
+  delete the data. Or run Postgres outside the cluster and point
+  `API_DATABASE_URL` at it.
+- **The Ingress class and certificate issuer**, and the ingress controller's
+  namespace in `network-policies.yaml`.
+
+The cluster also needs the secrets. `scripts/create-secrets.sh` reads local
+`.env` files and is for Kind; in production use Sealed Secrets, SOPS or
+External Secrets, and create the `scribe-postgres`, `scribe-backend-env` and
+`scribe-ui-env` Secrets (and `ghcr-pull`, for private packages) that way.
+
+Deploy with `argocd/application-prod.yaml`. It follows a git tag instead of
+`HEAD` and does not sync by itself, so a push to `main` changes nothing until
+you move the tag and sync. Check the result first with
+`kubectl kustomize overlays/prod`.
+
+Not covered here: the transcription workers, and the backend's client
+certificate check (`API_CLIENT_VERIFICATION_ENABLED`), which is normally on in
+production and then needs the worker certificates mounted into the backend.
 
 ## Things to know
 

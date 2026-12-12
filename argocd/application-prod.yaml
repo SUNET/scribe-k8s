@@ -1,0 +1,21 @@
+# Production. Differs from application.yaml in what it follows (a tag, so that
+# a push to main deploys nothing) and in syncing only when told to.
+# Set repoURL's tag, the destination (a cluster registered with
+# `argocd cluster add`) and, preferably, a project of its own.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: scribe-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SUNET/scribe-k8s.git
+    targetRevision: CHANGE-ME-tag
+    path: overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: scribe
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

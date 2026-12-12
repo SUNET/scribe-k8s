@@ -1,0 +1,19 @@
+# Cluster-level pieces Scribe needs: Longhorn storage classes, the Let's
+# Encrypt ClusterIssuer and the Traefik settings. Requires Longhorn and
+# cert-manager to be installed already. Apply before application-prod.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: scribe-infra
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SUNET/scribe-k8s.git
+    targetRevision: HEAD
+    path: infra
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

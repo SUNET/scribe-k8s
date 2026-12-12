@@ -1,0 +1,21 @@
+# Customises the Traefik that K3s installs. Affects every site on this
+# cluster's Traefik, not only Scribe.
+# - readTimeout 0: no limit on reading a request, so multi-GB uploads finish.
+# - web redirects to websecure. HTTP-01 challenges still work: Let's Encrypt
+#   follows the redirect and does not check the certificate.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--entryPoints.websecure.transport.respondingTimeouts.readTimeout=0"
+      - "--entryPoints.websecure.transport.respondingTimeouts.writeTimeout=0"
+    ports:
+      web:
+        redirections:
+          entryPoint:
+            to: websecure
+            scheme: https

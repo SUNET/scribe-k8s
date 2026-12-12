@@ -1,0 +1,36 @@
+# Both applications on one address, so the browser, the OIDC redirect and the
+# cookies all see a single origin: /api is the backend, everything else the
+# UI. Served by K3s's bundled Traefik; cert-manager issues the certificate
+# into the scribe-tls secret (HTTP-01, see infra/cluster-issuer.yaml).
+# Traefik has no request body limit; its read timeout is set in
+# infra/traefik-config.yaml so that long uploads are not cut off.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: scribe
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - test2.transcribe.sunet.se
+      secretName: scribe-tls
+  rules:
+    - host: test2.transcribe.sunet.se
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: scribe-backend
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: scribe-ui
+                port:
+                  name: http

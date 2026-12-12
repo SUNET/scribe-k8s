@@ -1,0 +1,10 @@
+# A node drain must never take both backend pods at once.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: scribe-backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: scribe-backend

@@ -1,0 +1,61 @@
+# Who may talk to whom. Egress is left open: the backend has to reach the
+# OIDC provider, the mail server and Sunet Drive. The ingress controller is
+# Traefik in kube-system (K3s default). Needs a CNI that enforces network
+# policies (K3s's flannel does, through kube-router).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: scribe-postgres
+spec:
+  podSelector:
+    matchLabels:
+      app: scribe-postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: scribe-backend
+        # The migration Job's pods, labelled by the Job controller.
+        - podSelector:
+            matchLabels:
+              job-name: scribe-backend-migrate
+      ports:
+        - port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: scribe-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: scribe-backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: scribe-ui
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: scribe-ui
+spec:
+  podSelector:
+    matchLabels:
+      app: scribe-ui
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 8888

@@ -1,0 +1,16 @@
+# Let's Encrypt via HTTP-01 through K3s's Traefik. Port 80 of the cluster must
+# be reachable from the internet for test2.transcribe.sunet.se.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: khn@sunet.se
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik

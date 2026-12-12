@@ -1,0 +1,27 @@
+# Longhorn classes for Scribe. Both Retain: deleting a claim keeps the volume.
+# rwx: the backend's files, shared by the pods on all nodes (Longhorn serves
+# them over NFS). retain: PostgreSQL.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-rwx-scribe
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "3"
+  staleReplicaTimeout: "2880"
+  nfsOptions: "vers=4.1,noresvport,softerr,timeo=600,retrans=5"
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-retain-scribe
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "3"
+  staleReplicaTimeout: "2880"

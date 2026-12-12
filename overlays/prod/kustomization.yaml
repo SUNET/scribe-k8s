@@ -1,0 +1,122 @@
+# Production on K3s (Traefik, Longhorn, cert-manager). Set for test2.transcribe.sunet.se.
+# before this is deployed; they are written so that the result fails loudly
+# (a volume that never binds, an image that does not exist) rather than
+# running with a wrong value.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: scribe
+
+resources:
+  - ../../base
+  - ingress.yaml
+  - pod-disruption-budget.yaml
+  - network-policies.yaml
+
+# The images CI pushes to GHCR. Use a release tag or a short commit SHA, never
+# `latest`. Private packages also need the pull secret named below.
+images:
+  - name: scribe-backend
+    newName: ghcr.io/sunet/scribe-backend
+    newTag: fd63c21
+  - name: scribe-ui
+    newName: ghcr.io/sunet/scribe-ui
+    newTag: 4a6b4d6
+
+patches:
+  # The public address. These are not secrets, so they live here. They must
+  # not also be in the scribe-backend-env / scribe-ui-env Secrets: a Secret
+  # overrides a ConfigMap.
+  - target:
+      kind: ConfigMap
+      name: scribe-backend-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: scribe-backend-config
+      data:
+        API_DEBUG: "false"
+        BRANDING_FRONTEND_URL: https://test2.transcribe.sunet.se
+        BRANDING_ADMIN_URL: https://test2.transcribe.sunet.se/admin
+        OIDC_FRONTEND_URI: https://test2.transcribe.sunet.se
+        OIDC_REDIRECT_URI: https://test2.transcribe.sunet.se/api/auth
+  - target:
+      kind: ConfigMap
+      name: scribe-ui-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: scribe-ui-config
+      data:
+        HTTPS_ONLY_COOKIES: "true"
+        OIDC_APP_LOGIN_ROUTE: https://test2.transcribe.sunet.se/api/login
+        OIDC_APP_LOGOUT_ROUTE: https://test2.transcribe.sunet.se/api/logout
+
+  # The backend's files (uploads, recordings, results) must be the same in
+  # every pod, and in production the pods are spread over several nodes, so
+  # the volume has to be ReadWriteMany (NFS, CephFS, ...).
+  - target:
+      kind: PersistentVolumeClaim
+      name: scribe-backend-storage
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: scribe-backend-storage
+      spec:
+        accessModes: ["ReadWriteMany"]
+        storageClassName: longhorn-rwx-scribe
+  # ...which makes the same-node affinity of the Kind setup unnecessary.
+  - target:
+      kind: Deployment
+      name: scribe-backend
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/affinity
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels:
+                app: scribe-backend
+
+  # A storage class with reclaimPolicy: Retain, so deleting the claim does not
+  # delete the database. Not needed if Postgres runs outside the cluster: then
+  # remove postgres.yaml's resources with a delete patch and point
+  # API_DATABASE_URL at it in the backend's Secret.
+  - target:
+      kind: StatefulSet
+      name: scribe-postgres
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: longhorn-retain-scribe
+
+  # Pull secret for the GHCR images, if the packages are private:
+  #   kubectl -n scribe create secret docker-registry ghcr-pull ...
+  # Without the secret, public images still pull.
+  - target:
+      kind: Deployment
+      name: scribe-backend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value: [{name: ghcr-pull}]
+  - target:
+      kind: Deployment
+      name: scribe-ui
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value: [{name: ghcr-pull}]
+  - target:
+      kind: Job
+      name: scribe-backend-migrate
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value: [{name: ghcr-pull}]
